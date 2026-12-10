@@ -139,15 +139,15 @@ start_cooking() {
 	case $1 in
 		KSU)
 			# Ambil Update xxKSU terbaru
+			REPO="sandatjepil/kernelsuxx"
 			# KSU_VER="$(git ls-remote --tags https://github.com/backslashxx/KernelSU.git | grep -oP "v\d+\.\d+\.\d+(-\w+)?" | sort -V | tail -n 1)"
 			KSU_VER="$(git ls-remote --tags https://github.com/backslashxx/KernelSU.git | grep -oP "v\d+\.\d+\.\d" | sort -V | tail -n 1)"
 			# patch -p1 -N < ../umount.patch || build_fail
-			curl -LSs "https://raw.githubusercontent.com/backslashxx/KernelSU/refs/heads/master/kernel/setup.sh" | bash -s
+			curl -LSs "https://raw.githubusercontent.com/$REPO/refs/heads/master/kernel/setup.sh" | bash -s
 			pushd KernelSU
 			git checkout "$KSU_VER"
 			popd
 			# Download otomatis apk kernelsu untuk diupload kemudian
-			REPO="backslashxx/kernelsu"
 			APK_API="https://api.github.com/repos/$REPO/releases/tags/$KSU_VER"
 			APK_URL=$(
 			    curl -fsSL "$APK_API" |
@@ -278,7 +278,7 @@ case $WITHKSU in
 		sleep 10
 		if [ -f "$APK_NAME" ]; then
 			tg_post_build "$APK_NAME" "🔧 backslashxx KernelSU Manager.
-⚠️ Note: The driver supports Official KSU, KSU-Next, RKSU and KOWSU manager. But maybe need kernelsu-toolkit module."
+⚠️ Note: The driver supports Official KSU, and KOWSU manager. But maybe need kernelsu-toolkit module."
 		fi
 		;;
 	*)
