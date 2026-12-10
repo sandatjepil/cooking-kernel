@@ -138,15 +138,39 @@ start_cooking() {
 	
 	case $1 in
 		KSU)
+			GKI_ROOT=$(pwd)
+			
 			# Ambil Update xxKSU terbaru
 			REPO="sandatjepil/kernelsuxx"
 			# KSU_VER="$(git ls-remote --tags https://github.com/backslashxx/KernelSU.git | grep -oP "v\d+\.\d+\.\d+(-\w+)?" | sort -V | tail -n 1)"
 			KSU_VER="$(git ls-remote --tags https://github.com/backslashxx/KernelSU.git | grep -oP "v\d+\.\d+\.\d" | sort -V | tail -n 1)"
 			# patch -p1 -N < ../umount.patch || build_fail
-			curl -LSs "https://raw.githubusercontent.com/$REPO/refs/heads/master/kernel/setup.sh" | bash -s
-			pushd KernelSU
-			git checkout "$KSU_VER"
-			popd
+			# curl -LSs "https://raw.githubusercontent.com/$REPO/refs/heads/master/kernel/setup.sh" | bash -s
+
+	git clone "https://github.com/$REPO" KernelSU
+
+    if test -d "$GKI_ROOT/common/drivers"; then
+         DRIVER_DIR="$GKI_ROOT/common/drivers"
+    elif test -d "$GKI_ROOT/drivers"; then
+         DRIVER_DIR="$GKI_ROOT/drivers"
+    else
+         echo '[ERROR] "drivers/" directory not found.'
+         exit 127
+    fi
+
+    DRIVER_MAKEFILE=$DRIVER_DIR/Makefile
+    DRIVER_KCONFIG=$DRIVER_DIR/Kconfig
+
+	echo "[+] Setting up KernelSU..."
+    test -d "$GKI_ROOT/KernelSU" || git clone https://github.com/sandatjepil/KernelSUxx && echo "[+] Repository cloned."
+    cd "$DRIVER_DIR"
+    ln -sf "$(realpath --relative-to="$DRIVER_DIR" "$GKI_ROOT/KernelSU/kernel")" "kernelsu" && echo "[+] Symlink created."
+
+    # Add entries in Makefile and Kconfig if not already existing
+    grep -q "kernelsu" "$DRIVER_MAKEFILE" || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> "$DRIVER_MAKEFILE" && echo "[+] Modified Makefile."
+    grep -q "source \"drivers/kernelsu/Kconfig\"" "$DRIVER_KCONFIG" || sed -i "/endmenu/i\source \"drivers/kernelsu/Kconfig\"" "$DRIVER_KCONFIG" && echo "[+] Modified Kconfig."
+    echo '[+] Done.'
+
 			# Download otomatis apk kernelsu untuk diupload kemudian
 			APK_API="https://api.github.com/repos/$REPO/releases/tags/$KSU_VER"
 			APK_URL=$(
